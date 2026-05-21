@@ -1,0 +1,37 @@
+name: Playwright Tests
+on:
+  push:
+    branches: "*"
+  pull_request:
+    branches: [ main ]
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [ 1, 2 ]
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+    - name: Cache Playwright browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-cache-${{ hashFiles('**/package-lock.json') }}
+        restore-keys: playwright-cache-
+    - name: Install dependencies
+      run: npm ci
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps chromium
+    - name: Run Playwright tests (shard ${{ matrix.shard }}/2)
+      run: npx playwright test --shard=${{ matrix.shard }}/2
+    - name: Upload Playwright report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report-shard-${{ matrix.shard }}
+        path: playwright-report/
+        retention-days: 7
